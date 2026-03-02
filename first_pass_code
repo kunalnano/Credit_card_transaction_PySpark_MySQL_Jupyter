@@ -12,12 +12,18 @@ sqlContext = SQLContext(sc)
 spark = SparkSession(sc)
 
 # Load data from mySQL
+# 🛡️ Sentinel: Fetching database credentials from environment variables to prevent hardcoded secrets
+db_user = os.environ.get('MYSQL_USER')
+db_password = os.environ.get('MYSQL_PASSWORD')
+if not db_user or not db_password:
+    raise ValueError("Database credentials (MYSQL_USER, MYSQL_PASSWORD) must be set in environment variables.")
+
 dataframe_fromMysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='customers',
-    user='root',
-    password='1234').load()
+    user=db_user,
+    password=db_password).load()
 
 # Get data from text file into Spark Dataframe
 dataframe_toMysql = spark.read.option("header", "true").csv("/Users/fanrui/Al/fraud")
@@ -27,8 +33,8 @@ dataframe_toMysql.write.format('jdbc').options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='test',
-    user='root',
-    password='1234').mode('append').save()
+    user=db_user,
+    password=db_password).mode('append').save()
 dataframe_toMysql.show()
 
 # Check by loading the data from mySQL test table
@@ -36,8 +42,8 @@ dataframe_mysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='test',
-    user='root',
-    password='1234').load()
+    user=db_user,
+    password=db_password).load()
 dataframe_mysql.show()
 
 # Here, since we found that there are corrupted data in the file, we want to force the schema to prevent data loss
@@ -55,14 +61,14 @@ testdf.write.format('jdbc').options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='testState',
-    user='root',
-    password='1234').mode('overwrite').save()
+    user=db_user,
+    password=db_password).mode('overwrite').save()
 
 # Load the data from mysql testState table to check
 dataframe_mysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='testState',
-    user='root',
-    password='1234').load()
+    user=db_user,
+    password=db_password).load()
 dataframe_mysql.show()
