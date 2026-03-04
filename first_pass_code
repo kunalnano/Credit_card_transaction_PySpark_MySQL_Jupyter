@@ -1,5 +1,5 @@
 import os
-os.environ['PYSPARK_SUBMIT_ARGS'] = '--jars /Users/fanrui/Al/mysql-connector-java-5.1.45-bin.jar pyspark-shell'
+os.environ['PYSPARK_SUBMIT_ARGS'] = '--jars /app/mysql-connector-java-5.1.45-bin.jar pyspark-shell'
 
 from pyspark import SparkContext
 from pyspark.sql import SQLContext
@@ -11,24 +11,32 @@ sc = SparkContext('local')
 sqlContext = SQLContext(sc)
 spark = SparkSession(sc)
 
+# 🛡️ Sentinel: Security Enhancement - No hardcoded secrets
+# Fetching database credentials from environment variables to avoid hardcoded secrets.
+mysql_user = os.environ.get('MYSQL_USER')
+mysql_password = os.environ.get('MYSQL_PASSWORD')
+
+if not mysql_user or not mysql_password:
+    raise ValueError("Database credentials must be provided via MYSQL_USER and MYSQL_PASSWORD environment variables.")
+
 # Load data from mySQL
 dataframe_fromMysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='customers',
-    user='root',
-    password='1234').load()
+    user=mysql_user,
+    password=mysql_password).load()
 
 # Get data from text file into Spark Dataframe
-dataframe_toMysql = spark.read.option("header", "true").csv("/Users/fanrui/Al/fraud")
+dataframe_toMysql = spark.read.option("header", "true").csv("/app/fraud")
 
 # Write the dataframe into Mysql test table
 dataframe_toMysql.write.format('jdbc').options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='test',
-    user='root',
-    password='1234').mode('append').save()
+    user=mysql_user,
+    password=mysql_password).mode('append').save()
 dataframe_toMysql.show()
 
 # Check by loading the data from mySQL test table
@@ -36,8 +44,8 @@ dataframe_mysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='test',
-    user='root',
-    password='1234').load()
+    user=mysql_user,
+    password=mysql_password).load()
 dataframe_mysql.show()
 
 # Here, since we found that there are corrupted data in the file, we want to force the schema to prevent data loss
@@ -47,7 +55,7 @@ schema = StructType([
         StructField("state", StringType(), True)])
 
 # Read textfile into the schema
-testdf=spark.read.option("header","true").csv('/Users/fanrui/Al/fraud', schema=schema)
+testdf=spark.read.option("header","true").csv('/app/fraud', schema=schema)
 testdf.show()
 
 # Write the dataframe into mysql testState table
@@ -55,14 +63,14 @@ testdf.write.format('jdbc').options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='testState',
-    user='root',
-    password='1234').mode('overwrite').save()
+    user=mysql_user,
+    password=mysql_password).mode('overwrite').save()
 
 # Load the data from mysql testState table to check
 dataframe_mysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='testState',
-    user='root',
-    password='1234').load()
+    user=mysql_user,
+    password=mysql_password).load()
 dataframe_mysql.show()
