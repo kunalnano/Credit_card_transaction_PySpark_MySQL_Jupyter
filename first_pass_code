@@ -8,6 +8,14 @@ from pyspark.sql.session import SparkSession
 
 # Load relevant objects
 sc = SparkContext('local')
+
+# 🛡️ Sentinel: Security Enhancement
+# Extract database credentials from environment variables to prevent hardcoded secrets.
+MYSQL_USER = os.environ.get('MYSQL_USER')
+MYSQL_PASSWORD = os.environ.get('MYSQL_PASSWORD')
+
+if not MYSQL_USER or not MYSQL_PASSWORD:
+    raise ValueError("Database credentials not found. Please set MYSQL_USER and MYSQL_PASSWORD environment variables.")
 sqlContext = SQLContext(sc)
 spark = SparkSession(sc)
 
@@ -16,8 +24,8 @@ dataframe_fromMysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='customers',
-    user='root',
-    password='1234').load()
+    user=MYSQL_USER,
+    password=MYSQL_PASSWORD).load()
 
 # Get data from text file into Spark Dataframe
 dataframe_toMysql = spark.read.option("header", "true").csv("/Users/fanrui/Al/fraud")
@@ -27,8 +35,8 @@ dataframe_toMysql.write.format('jdbc').options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='test',
-    user='root',
-    password='1234').mode('append').save()
+    user=MYSQL_USER,
+    password=MYSQL_PASSWORD).mode('append').save()
 dataframe_toMysql.show()
 
 # Check by loading the data from mySQL test table
@@ -36,8 +44,8 @@ dataframe_mysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='test',
-    user='root',
-    password='1234').load()
+    user=MYSQL_USER,
+    password=MYSQL_PASSWORD).load()
 dataframe_mysql.show()
 
 # Here, since we found that there are corrupted data in the file, we want to force the schema to prevent data loss
@@ -55,14 +63,14 @@ testdf.write.format('jdbc').options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='testState',
-    user='root',
-    password='1234').mode('overwrite').save()
+    user=MYSQL_USER,
+    password=MYSQL_PASSWORD).mode('overwrite').save()
 
 # Load the data from mysql testState table to check
 dataframe_mysql = sqlContext.read.format("jdbc").options(
     url='jdbc:mysql://localhost/Al',
     driver='com.mysql.jdbc.Driver',
     dbtable='testState',
-    user='root',
-    password='1234').load()
+    user=MYSQL_USER,
+    password=MYSQL_PASSWORD).load()
 dataframe_mysql.show()
