@@ -1,5 +1,5 @@
 from pyspark import SparkConf, SparkContext
-import unittest2
+import unittest as unittest2
 import logging
 from pyspark.sql import SparkSession
 
