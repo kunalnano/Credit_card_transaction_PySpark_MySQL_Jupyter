@@ -1,0 +1,4 @@
+## 2024-05-14 - PySpark Hardcoded JDBC Credentials
+**Vulnerability:** Hardcoded database credentials (`user` and `password`) were found in PySpark JDBC connection options within `.py` scripts (specifically `first_pass_code`).
+**Learning:** Hardcoded credentials are a critical security risk as they can be exposed if the source code is compromised or shared. In data engineering scripts, it's common to find hardcoded credentials used for convenience during development, but they must not persist in version control.
+**Prevention:** Database credentials must be provided via environment variables (e.g., `MYSQL_USER` and `MYSQL_PASSWORD`) when executing PySpark scripts. The script should explicitly validate the presence of these environment variables and raise an error (e.g., `ValueError`) if they are missing to fail securely without attempting connection or leaking internals.
