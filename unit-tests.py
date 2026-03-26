@@ -1,5 +1,5 @@
 from pyspark import SparkConf, SparkContext
-import unittest2
+import unittest as unittest2
 import logging
 from pyspark.sql import SparkSession
 
@@ -28,6 +28,6 @@ class PySparkTestCase(unittest2.TestCase):
 class SampleTest(PySparkTestCase):
     def test_that_it_works(self):
         self.assertEqual(
-            self.sc.parallelize(range(100), 10),
-            range(100)
+            self.sc.parallelize(list(range(100)), 10).collect(),
+            list(range(100))
         )
